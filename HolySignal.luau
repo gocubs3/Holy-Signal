@@ -12,7 +12,7 @@ export type Signal<T...> = {
 	DisconnectAll: () -> (),
 }
 
-local YIELD_TIMEOUT = true
+local YIELD_TIMEOUT = false
 
 local workerThreads: { thread } = {}
 local currentThreadIndex = 0
@@ -34,7 +34,7 @@ local function popThread(): thread
 	return thread
 end
 
-local function runCallback(callback: Callback<...any>, thread: thread, ...: any)
+local function runCallback<T...>(callback: Callback<T...>, thread: thread, ...: any)
 	callback(...)
 	pushThread(thread)
 end
@@ -83,18 +83,18 @@ if YIELD_TIMEOUT then
 	RunService.Heartbeat:Connect(updateYieldingThreads)
 end
 
-return function(): Signal<...any>
-	local callbacks: { Callback<...any> } = {}
+return function<T...>(): Signal<T...>
+	local callbacks: { Callback<T...> } = {}
 	local currentCallbackIndex = 0
 
-	local function fire(...: any)
+	local function fire(...)
 		for _, callback in callbacks do
 			local thread = recycleWorkerThread()
 			task.spawn(thread, callback, thread, ...)
 		end
 	end
 
-	local function on(callback: Callback<...any>): Disconnect
+	local function on(callback: Callback<T...>): Disconnect
 		currentCallbackIndex += 1
 
 		local callbackIndex = currentCallbackIndex
@@ -105,7 +105,7 @@ return function(): Signal<...any>
 		end
 	end
 
-	local function once(callback: Callback<...any>): Disconnect
+	local function once(callback: Callback<T...>): Disconnect
 		local disconnect: Disconnect
 
 		disconnect = on(function(...: any)
@@ -116,10 +116,10 @@ return function(): Signal<...any>
 		return disconnect
 	end
 
-	local function wait(timeoutDuration: number?)
+	local function wait(timeoutDuration: number?): T...
 		local currentThread = coroutine.running()
 
-		once(function(...: any)
+		once(function(...: T...)
 			threadsTimeStarted[currentThread] = nil
 			threadsTimeoutDuration[currentThread] = nil
 
